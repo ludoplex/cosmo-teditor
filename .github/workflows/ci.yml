@@ -168,7 +168,7 @@ jobs:
           unzip -l tedit.com 2>/dev/null | tail -10 || true
 
       - name: Upload APE artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tedit-cosmo-ape
           path: tedit.com
