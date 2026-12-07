@@ -1,6 +1,7 @@
 /*
  * buffer.c - Gap buffer implementation
  */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,13 +62,16 @@ static void buffer_move_gap(Buffer *buf, size_t pos) {
     }
 }
 
-static void buffer_grow(Buffer *buf, size_t needed) {
+/* Returns 0 when the gap holds at least `needed` bytes, -1 on overflow or allocation failure
+ * (the buffer is then unchanged). */
+static int buffer_grow(Buffer *buf, size_t needed) {
     size_t gap_size = buf->gap_end - buf->gap_start;
-    if (gap_size >= needed) return;
-    
+    if (gap_size >= needed) return 0;
+
+    if (needed > SIZE_MAX - GAP_SIZE - buf->capacity) return -1;
     size_t new_cap = buf->capacity + needed + GAP_SIZE;
     char *new_data = malloc(new_cap);
-    if (!new_data) return;
+    if (!new_data) return -1;
     
     /* Copy before gap */
     memcpy(new_data, buf->data, buf->gap_start);
@@ -81,6 +85,7 @@ static void buffer_grow(Buffer *buf, size_t needed) {
     buf->data = new_data;
     buf->gap_end = new_cap - after_gap;
     buf->capacity = new_cap;
+    return 0;
 }
 
 void buffer_insert(Buffer *buf, size_t pos, const char *text, size_t len) {
@@ -88,7 +93,7 @@ void buffer_insert(Buffer *buf, size_t pos, const char *text, size_t len) {
         pos = buffer_length(buf);
     }
     
-    buffer_grow(buf, len);
+    if (buffer_grow(buf, len) != 0) return;   /* out of memory: drop the insert instead of overflowing the gap */
     buffer_move_gap(buf, pos);
     
     memcpy(buf->data + buf->gap_start, text, len);
@@ -107,6 +112,7 @@ void buffer_delete(Buffer *buf, size_t pos, size_t len) {
 }
 
 size_t buffer_get_text(Buffer *buf, char *out, size_t max) {
+    if (max == 0) return 0;                    /* no room even for the terminator */
     size_t len = buffer_length(buf);
     if (len >= max) len = max - 1;
     

@@ -19,7 +19,7 @@
  * ELF Header Parsing (minimal for architecture detection)
  * ============================================================================ */
 
-#define ELF_MAGIC     "\x7fELF"
+#define ELF_MAGIC     "\x7f" "ELF"   /* split: "\x7fELF" parses as the escape \x7fE, so memcmp never matched */
 #define ELF_CLASS_64  2
 #define ELF_EM_X86_64 62
 #define ELF_EM_AARCH64 183

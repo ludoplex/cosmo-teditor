@@ -309,8 +309,8 @@ void backup_vars_init(BackupVars *vars, const char *archive,
 /* Substitute variables in command template */
 int backup_substitute(char *out, size_t out_size, 
                       const char *template_cmd, BackupVars *vars) {
-    if (!out || !template_cmd || !vars) return -1;
-    
+    if (!out || !template_cmd || !vars || out_size == 0) return -1;
+
     const char *src = template_cmd;
     char *dst = out;
     char *end = out + out_size - 1;
@@ -322,21 +322,24 @@ int backup_substitute(char *out, size_t out_size,
                 size_t var_len = close - src - 1;
                 const char *value = NULL;
                 
-                if (strncmp(src + 1, "archive", var_len) == 0) {
+                /* exact name match: a prefix compare let "{}" and "{a}" select {archive} */
+#define BACKUP_VAR_IS(name) (var_len == sizeof(name) - 1 && memcmp(src + 1, name, var_len) == 0)
+                if (BACKUP_VAR_IS("archive")) {
                     value = vars->archive;
-                } else if (strncmp(src + 1, "p", var_len) == 0) {
+                } else if (BACKUP_VAR_IS("p")) {
                     value = vars->project;
-                } else if (strncmp(src + 1, "e", var_len) == 0) {
+                } else if (BACKUP_VAR_IS("e")) {
                     value = vars->file;
-                } else if (strncmp(src + 1, "n", var_len) == 0) {
+                } else if (BACKUP_VAR_IS("n")) {
                     value = vars->name;
-                } else if (strncmp(src + 1, "b", var_len) == 0) {
+                } else if (BACKUP_VAR_IS("b")) {
                     value = vars->bindir;
-                } else if (strncmp(src + 1, "date", var_len) == 0) {
+                } else if (BACKUP_VAR_IS("date")) {
                     value = vars->date;
-                } else if (strncmp(src + 1, "time", var_len) == 0) {
+                } else if (BACKUP_VAR_IS("time")) {
                     value = vars->time_str;
                 }
+#undef BACKUP_VAR_IS
                 
                 if (value) {
                     size_t val_len = strlen(value);

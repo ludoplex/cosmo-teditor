@@ -10,7 +10,9 @@ on:
     types: [created]
 
 env:
-  COSMOCC_VERSION: "3.9.7"
+  # Pinned release asset + sha256 (same pin as ludoplex/ape9patch tool/cosmocc.mk, verified 2026-09-25).
+  COSMOCC_VERSION: "4.0.2"
+  COSMOCC_SHA256: "85b8c37a406d862e656ad4ec14be9f6ce474c1b436b9615e91a55208aced3f44"
 
 jobs:
   # Security scanning (runs first, fail fast)
@@ -107,7 +109,8 @@ jobs:
           mkdir -p $GITHUB_WORKSPACE/cosmocc
           cd $GITHUB_WORKSPACE/cosmocc
           echo "Downloading cosmocc toolchain..."
-          curl -fsSL "https://cosmo.zip/pub/cosmocc/cosmocc.zip" -o cosmocc.zip
+          curl -fsSL "https://github.com/jart/cosmopolitan/releases/download/${COSMOCC_VERSION}/cosmocc-${COSMOCC_VERSION}.zip" -o cosmocc.zip
+          echo "${COSMOCC_SHA256}  cosmocc.zip" | sha256sum -c -
           echo "Extracting..."
           unzip -q cosmocc.zip
           rm cosmocc.zip
@@ -267,7 +270,8 @@ jobs:
           set -ex
           mkdir -p $GITHUB_WORKSPACE/cosmocc
           cd $GITHUB_WORKSPACE/cosmocc
-          curl -fsSL "https://cosmo.zip/pub/cosmocc/cosmocc.zip" -o cosmocc.zip
+          curl -fsSL "https://github.com/jart/cosmopolitan/releases/download/${COSMOCC_VERSION}/cosmocc-${COSMOCC_VERSION}.zip" -o cosmocc.zip
+          echo "${COSMOCC_SHA256}  cosmocc.zip" | shasum -a 256 -c -
           unzip -q cosmocc.zip
           rm cosmocc.zip
           $GITHUB_WORKSPACE/cosmocc/bin/cosmocc --version || true

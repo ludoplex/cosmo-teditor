@@ -28,8 +28,9 @@ This keeps the binary small (<1MB), truly portable, and easy to maintain.
 
 ## Features
 
-- **Cross-platform**: Windows, Linux, macOS (single APE binary)
-- **GUI via cimgui**: Dear ImGui C bindings for consistent UI everywhere
+- **Cross-platform CLI**: `make cli` builds one APE binary for Windows, Linux and macOS
+- **GUI via cimgui**: Dear ImGui C bindings. The GUI build links the host's GLFW and OpenGL
+  (`Makefile` `gui` target), so today it is a per-host build, not a single APE
 - **First-class languages**: Cosmopolitan C, AMD64, AArch64, MASM64, MASM32
 - **Persistent history**: Every edit saved to `.tedit-history` for crash-proof undo
 - **Extensible backup**: Define destinations in `backup.ini`, use any tool (rclone, aws, curl)
@@ -41,8 +42,8 @@ This keeps the binary small (<1MB), truly portable, and easy to maintain.
 
 ```bash
 # Clone
-git clone https://github.com/user/tedit-cosmo.git
-cd tedit-cosmo
+git clone https://github.com/ludoplex/cosmo-teditor.git
+cd cosmo-teditor
 
 # Build CLI version (most portable)
 make cli
@@ -59,23 +60,26 @@ Define custom menus with variable substitution:
 
 ```ini
 [&Build]
-Compile,cosmocc -O2 -o {n}.com {e}
-Run,./{n}.com
-Debug,gdb {n}.com
+Compile,cosmocc -O2 -o {out} {in}
+Run,./{out}
+Debug,gdb {out}
 
 [&Tools]
-Format Code,clang-format -i {e}
-Count Lines,wc -l {e}
+Format Code,clang-format -i {in}
+Count Lines,wc -l {in}
 ```
 
 ### Variables
 
+Menu and build commands use these (see `menu_substitute_vars` in `src/menu.c`):
+
 | Variable | Expands To |
 |----------|------------|
-| `{b}` | Binary/install directory |
-| `{e}` | Current file (full path) |
-| `{n}` | File name without extension |
-| `{p}` | Project directory |
+| `{in}`  | Current file (full path) |
+| `{out}` | Current file path without extension, plus `.com` |
+| `{b}`   | Current file path without extension |
+| `{n}`   | Current file name (no directory) |
+| `{e}`   | Directory of the editor executable |
 
 ### Build Configurations (build.ini)
 
@@ -83,9 +87,9 @@ Per-project build settings:
 
 ```ini
 [build]
-build_cmd=cosmocc -O2 -o {n}.com {e}
-run_cmd=./{n}.com
-clean_cmd=rm -f {n}.com
+build_cmd=cosmocc -O2 -o {out} {in}
+run_cmd=./{out}
+clean_cmd=rm -f {out}
 ```
 
 ### Backup System (backup.ini)
@@ -102,7 +106,8 @@ gdrive=rclone copy "{archive}" gdrive:backups/
 threshold_mb=100   ; prompt when history exceeds this
 ```
 
-Backup variables: `{archive}`, `{p}`, `{e}`, `{n}`, `{date}`, `{time}`
+Backup variables (a separate set, see `backup_substitute` in `src/backup.c`): `{archive}`, `{p}` (project),
+`{e}` (file), `{n}` (name), `{b}` (bin dir), `{date}`, `{time}`. Names must match exactly.
 
 ### Persistent History
 
@@ -114,7 +119,8 @@ myfile.c.tedit-history    <- operation log (binary)
 ```
 
 Benefits:
-- **Crash-proof**: History survives crashes, power loss
+- **Crash-proof**: each record is `fflush`ed and `fsync`ed before the edit returns, so it survives
+  crashes and power loss
 - **Cross-session**: Undo across editing sessions  
 - **Audit trail**: Complete log of file evolution
 - **No memory limits**: Disk-based, not RAM-limited

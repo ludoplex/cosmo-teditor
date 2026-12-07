@@ -57,26 +57,28 @@ The `&` before a letter creates a keyboard accelerator (Alt+M for &Menu).
 
 ### External Commands
 
-Any command not recognized as built-in is executed as a shell command with variable substitution:
+Any command not recognized as built-in is executed as a shell command with variable substitution.
+The variables are `{in}` (current file), `{out}` (current file without extension, plus `.com`),
+`{b}` (current file without extension), `{n}` (file name only) and `{e}` (directory of the editor
+executable); see `menu_substitute_vars` in `src/menu.c`.
 
 ```ini
 [&Tools]
-Open in Explorer,explorer {p}
-Terminal Here,cmd /k "cd /d {p}"
-Format Code,clang-format -i {e}
+Show in Explorer,explorer /select,{in}
+Format Code,clang-format -i {in}
 ```
 
 ### Example: Custom Build Menu
 
 ```ini
 [&Build]
-Compile (Debug),cosmocc -g -O0 {e} -o {n}.com
-Compile (Release),cosmocc -O3 {e} -o {n}.com
+Compile (Debug),cosmocc -g -O0 {in} -o {out}
+Compile (Release),cosmocc -O3 {in} -o {out}
 -
-Run,{n}.com
-Run with Args,{n}.com --help
+Run,{out}
+Run with Args,{out} --help
 -
-Clean,del {p}\*.o {p}\*.com
+Clean,del {b}.o {out}
 ```
 
 ---

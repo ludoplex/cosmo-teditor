@@ -89,6 +89,24 @@ void test_buffer_insert_string(void)
     TEST_ASSERT_EQUAL_STRING("Hello", out);
 }
 
+/* Regression: max == 0 made "len = max - 1" wrap to SIZE_MAX and the copy overrun `out`. */
+void test_buffer_get_text_zero_max_writes_nothing(void)
+{
+    buffer_insert(buf, 0, "Hello", 5);
+    char out[4] = { 'x', 'x', 'x', 'x' };
+    TEST_ASSERT_EQUAL_UINT(0, buffer_get_text(buf, out, 0));
+    TEST_ASSERT_EQUAL_CHAR('x', out[0]);
+}
+
+/* Truncation keeps the terminator inside the caller's buffer. */
+void test_buffer_get_text_truncates_to_max(void)
+{
+    buffer_insert(buf, 0, "Hello", 5);
+    char out[4];
+    buffer_get_text(buf, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("Hel", out);
+}
+
 void test_buffer_insert_at_beginning(void)
 {
     buffer_insert(buf, 0, "World", 5);
@@ -420,6 +438,8 @@ int main(void)
     
     /* Insert */
     RUN_TEST(test_buffer_insert_single_char);
+    RUN_TEST(test_buffer_get_text_zero_max_writes_nothing);
+    RUN_TEST(test_buffer_get_text_truncates_to_max);
     RUN_TEST(test_buffer_insert_string);
     RUN_TEST(test_buffer_insert_at_beginning);
     RUN_TEST(test_buffer_insert_at_middle);
