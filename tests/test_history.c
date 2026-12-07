@@ -309,6 +309,34 @@ void test_history_persistence_reload(void)
     TEST_ASSERT_EQUAL_UINT(2, history_count(hist));
 }
 
+/* Regression: a record whose length field is 0xFFFFFFFF made malloc(length + 1) wrap to 0 and the
+ * following fread/data[length] writes overflow the heap. Loading must stop at the bad record. */
+void test_history_reload_rejects_huge_length_record(void)
+{
+    history_append(hist, OP_INSERT, 0, "ok", 2);
+    history_close(hist);
+    hist = NULL;
+
+    FILE *f = fopen(TEST_HISTORY_FILE, "ab");
+    TEST_ASSERT_NOT_NULL(f);
+    uint8_t type = (uint8_t)OP_INSERT;
+    uint32_t position = 0, length = 0xFFFFFFFFu;
+    uint64_t timestamp = 1;
+    TEST_ASSERT_EQUAL_INT(1, (int)fwrite(&type, sizeof type, 1, f));
+    TEST_ASSERT_EQUAL_INT(1, (int)fwrite(&position, sizeof position, 1, f));
+    TEST_ASSERT_EQUAL_INT(1, (int)fwrite(&length, sizeof length, 1, f));
+    TEST_ASSERT_EQUAL_INT(1, (int)fwrite(&timestamp, sizeof timestamp, 1, f));
+    /* payload bytes after the header: the old code fread() these into its 0-byte allocation */
+    char payload[64];
+    memset(payload, 'A', sizeof payload);
+    TEST_ASSERT_EQUAL_INT((int)sizeof payload, (int)fwrite(payload, 1, sizeof payload, f));
+    TEST_ASSERT_EQUAL_INT(0, fclose(f));
+
+    hist = history_open(TEST_FILE);
+    TEST_ASSERT_NOT_NULL(hist);
+    TEST_ASSERT_EQUAL_UINT(1, history_count(hist));
+}
+
 void test_history_persistence_data_integrity(void)
 {
     /* Add operation with specific data */
@@ -594,6 +622,7 @@ int main(void)
     
     /* Persistence (Crash Recovery) */
     RUN_TEST(test_history_persistence_reload);
+    RUN_TEST(test_history_reload_rejects_huge_length_record);
     RUN_TEST(test_history_persistence_data_integrity);
     RUN_TEST(test_history_persistence_many_ops);
     

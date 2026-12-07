@@ -13,9 +13,17 @@
 
 #ifdef _WIN32
 #include <sys/timeb.h>
+#include <io.h>
+#define tedit_fsync(fd) _commit(fd)
 #else
 #include <sys/time.h>
+#include <unistd.h>
+#define tedit_fsync(fd) fsync(fd)
 #endif
+
+/* Upper bound for one record's payload. A length field above this is treated as corruption, which also
+ * keeps malloc(length + 1) from wrapping when a crafted file stores 0xFFFFFFFF. */
+#define HISTORY_MAX_OP_BYTES (64u * 1024u * 1024u)
 
 /* Get current timestamp in milliseconds */
 uint64_t history_get_timestamp(void) {
@@ -133,8 +141,11 @@ static int history_write_op(History *h, EditOp *op) {
         if (fwrite(op->data, 1, op->length, h->file) != op->length) return -1;
     }
     
-    fflush(h->file);
-    
+    /* fflush only reaches the OS cache; fsync makes the record durable, which the README promises
+     * ("history survives crashes, power loss"). */
+    if (fflush(h->file) != 0) return -1;
+    if (tedit_fsync(fileno(h->file)) != 0) return -1;
+
     /* Update file size */
     h->file_size += 1 + 4 + 4 + 8 + op->length;
     
@@ -154,9 +165,11 @@ static EditOp *history_read_op(History *h) {
     if (fread(&length, sizeof(length), 1, h->file) != 1) return NULL;
     if (fread(&timestamp, sizeof(timestamp), 1, h->file) != 1) return NULL;
     
+    if (length > HISTORY_MAX_OP_BYTES) return NULL;   /* corrupt or hostile record: stop loading here */
+
     char *data = NULL;
     if (length > 0) {
-        data = malloc(length + 1);
+        data = malloc((size_t)length + 1);
         if (!data) return NULL;
         if (fread(data, 1, length, h->file) != length) {
             free(data);
@@ -191,7 +204,6 @@ static int history_load_ops(History *h) {
     
     /* Read all operations */
     while (!feof(h->file)) {
-        long pos = ftell(h->file);
         EditOp *op = history_read_op(h);
         if (!op) break;
         

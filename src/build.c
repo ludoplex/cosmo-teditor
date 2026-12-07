@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if !defined(_WIN32) || defined(__COSMOPOLITAN__)
+#include <sys/wait.h>
+#endif
 
 #include "build.h"
 #include "util.h"
@@ -48,7 +51,17 @@ int build_config_load(BuildConfig *cfg, const char *path) {
 
 int build_run_command(const char *cmd) {
     printf("$ %s\n", cmd);
-    int result = system(cmd);
+    int status = system(cmd);
+    int result;
+#if defined(_WIN32) && !defined(__COSMOPOLITAN__)
+    result = status;                                   /* MSVCRT system() returns the exit code itself */
+#else
+    /* POSIX (and Cosmopolitan on every OS) return a wait status: 256 means "exited with 1" */
+    if (status == -1) result = -1;
+    else if (WIFEXITED(status)) result = WEXITSTATUS(status);
+    else if (WIFSIGNALED(status)) result = 128 + WTERMSIG(status);
+    else result = status;
+#endif
     printf("\n[Exit code: %d]\n", result);
     return result;
 }

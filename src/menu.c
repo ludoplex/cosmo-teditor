@@ -84,8 +84,16 @@ const MenuItem *menu_find_by_id(MenuSet *set, int id) {
     return NULL;
 }
 
+/* Append one formatted value and clamp the cursor, so a truncated snprintf cannot leave o past max. */
+static void menu_put(char *out, size_t max, size_t *o, const char *fmt, const char *s) {
+    int n = snprintf(out + *o, max - *o, fmt, s);
+    if (n > 0) *o += (size_t)n;
+    if (*o >= max) *o = max - 1;
+}
+
 void menu_substitute_vars(char *out, size_t max, const char *cmd,
                           const char *filepath, const char *exe_dir) {
+    if (!out || max == 0) return;
     char base[260] = {0};
     char filename[260] = {0};
     const char *dot;
@@ -107,31 +115,31 @@ void menu_substitute_vars(char *out, size_t max, const char *cmd,
         if (cmd[i] == '{') {
             /* {b} = base name (path without extension) */
             if (strncmp(cmd + i, "{b}", 3) == 0) {
-                o += snprintf(out + o, max - o, "%s", base);
+                menu_put(out, max, &o, "%s", base);
                 i += 3;
                 continue;
             }
             /* {n} = filename only */
             if (strncmp(cmd + i, "{n}", 3) == 0) {
-                o += snprintf(out + o, max - o, "%s", filename);
+                menu_put(out, max, &o, "%s", filename);
                 i += 3;
                 continue;
             }
             /* {e} = executable directory */
             if (strncmp(cmd + i, "{e}", 3) == 0) {
-                o += snprintf(out + o, max - o, "%s", exe_dir ? exe_dir : "");
+                menu_put(out, max, &o, "%s", exe_dir ? exe_dir : "");
                 i += 3;
                 continue;
             }
             /* {in} = full input path */
             if (strncmp(cmd + i, "{in}", 4) == 0) {
-                o += snprintf(out + o, max - o, "%s", filepath ? filepath : "");
+                menu_put(out, max, &o, "%s", filepath ? filepath : "");
                 i += 4;
                 continue;
             }
             /* {out} = output path (.com) */
             if (strncmp(cmd + i, "{out}", 5) == 0) {
-                o += snprintf(out + o, max - o, "%s.com", base);
+                menu_put(out, max, &o, "%s.com", base);
                 i += 5;
                 continue;
             }

@@ -5,6 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#ifdef _WIN32
+#include <direct.h>   /* getcwd, chdir */
+#else
+#include <unistd.h>   /* getcwd, chdir: clang rejects the implicit declarations */
+#endif
 
 #include "script.h"
 #include "util.h"
