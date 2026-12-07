@@ -9,6 +9,9 @@ on:
   release:
     types: [created]
 
+permissions:
+  contents: read
+
 env:
   # Pinned release asset + sha256 (same pin as ludoplex/ape9patch tool/cosmocc.mk, verified 2026-09-25).
   COSMOCC_VERSION: "4.0.2"
@@ -215,7 +218,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup cosmocc
-        uses: bjia56/setup-cosmocc@main
+        uses: bjia56/setup-cosmocc@c0097c34319baeca1b41cc857ec5c643f2f5baf6 # v0.0.6
         with:
           version: latest
 
@@ -291,6 +294,8 @@ jobs:
     needs: [build-ape, test-macos-intel, test-macos-arm]
     runs-on: ubuntu-latest
     if: github.event_name == 'release'
+    permissions:
+      contents: write
     steps:
       - name: Download APE artifact
         uses: actions/download-artifact@v4
