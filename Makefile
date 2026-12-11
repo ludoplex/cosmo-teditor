@@ -2,8 +2,13 @@
 # Build with: make (GUI) or make cli (CLI-only)
 # Add DISASM=1 to enable cosmo-disasm integration: make cli DISASM=1
 
-CC ?= cosmocc
-CXX ?= cosmoc++
+# ?= has no effect on CC and CXX, because make predefines them.
+ifeq ($(origin CC),default)
+CC = cosmocc
+endif
+ifeq ($(origin CXX),default)
+CXX = cosmoc++
+endif
 CFLAGS = -O2 -Wall -Wextra -std=c11 -Iinclude
 CXXFLAGS = -O2 -Wall -Wextra -std=c++11 -Iinclude
 
