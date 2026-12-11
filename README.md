@@ -193,6 +193,18 @@ Options:
   --backup-list               List configured destinations
 ```
 
+## Testing
+
+No hosted CI runs for this repository. Run these from a clean clone before you push.
+
+```sh
+make clean; make cli              # cosmocc 4.0.2
+./tedit.com --help                # on Linux, macOS and Windows
+make clean; make cli CC=gcc       # native build
+```
+
+The removed release steps stay in git history: `git log -p -- .github/workflows`.
+
 ## Contributing
 
 1. Fork the repository
