@@ -198,7 +198,7 @@ Options:
 No hosted CI runs for this repository. Run these from a clean clone before you push.
 
 ```sh
-make clean; make cli              # cosmocc 4.0.2
+make clean; make cli              # cosmocc 5.0.0
 ./tedit.com --help                # on Linux, macOS and Windows
 make clean; make cli CC=gcc       # native build
 ```
